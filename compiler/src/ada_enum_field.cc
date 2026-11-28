@@ -79,9 +79,8 @@ namespace google {
 	      (*variables)["prefix"] =  AdaPackageName(enum_type->containing_type()) + ".";
 	      //Prepend qualified package name
 	    } else {
-	      (*variables)["type"] =	FileAdaPackageName(enum_type->file()) + "." + EnumDefinitionTypeName(enum_type);
-	      // (*variables)["type"] = EnumDefinitionTypeName(enum_type);
-	      (*variables)["prefix"] = ""; // EnumDefinitionPackageName(enum_type) + ".";
+	      (*variables)["type"] = EnumDefinitionTypeName(enum_type);
+	      (*variables)["prefix"] = "";
 	    }
 
 
