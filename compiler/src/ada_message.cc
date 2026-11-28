@@ -40,6 +40,7 @@
 #include <google/protobuf/wire_format.h>
 #include <ada_helpers.h>
 #include <algorithm>
+#include <unordered_set>
 namespace google {
   namespace protobuf {
     namespace compiler {
@@ -87,7 +88,7 @@ namespace google {
 	  // already_seen is used to avoid checking the same type multiple times
 	  // (and also to protect against recursion).
 	  static bool HasRequiredFields(const Descriptor* type,
-					hash_set<const Descriptor*>* already_seen) {
+					std::unordered_set<const Descriptor*>* already_seen) {
 	    if (already_seen->count(type) > 0) {
 	      // Since the first occurrence of a required field causes the whole
 	      // function to return true, we can assume that if the type is already
@@ -119,7 +120,7 @@ namespace google {
 
 	  // =========================================================================================
 	  static bool HasRequiredFields(const Descriptor* type) {
-	    hash_set<const Descriptor*> already_seen;
+	    std::unordered_set<const Descriptor*> already_seen;
 	    return HasRequiredFields(type, &already_seen);
 	  }
 

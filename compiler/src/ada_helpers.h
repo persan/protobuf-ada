@@ -46,6 +46,11 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::pair;
+	using std::set;
+	using std::string;
+	using std::vector;
+
 	enum AdaType {
 	  ADATYPE_INT32,
 	  ADATYPE_INT64,

@@ -235,9 +235,9 @@ package body Message_Tests is
 
    procedure Test_Mutual_Recursion (T : in out Test_Cases.Test_Case'Class) is
       Message  : aliased Protobuf_Unittest.TestMutualRecursionA.Instance;
-      Nested   : access Protobuf_Unittest.TestMutualRecursionA.Instance :=
+      Nested   : Protobuf_Unittest.TestMutualRecursionA.TestMutualRecursionA_Access :=
                    Message.Get_Bb.Get_A;
-      Nested_2 : access Protobuf_Unittest.TestMutualRecursionA.Instance :=
+      Nested_2 : Protobuf_Unittest.TestMutualRecursionA.TestMutualRecursionA_Access :=
                    Nested.Get_Bb.Get_A;
 
       use type Protobuf_Unittest.TestMutualRecursionA.TestMutualRecursionA_Access;
@@ -245,8 +245,10 @@ package body Message_Tests is
       -- Again, if the above compiles and runs, that's all we really have to
       -- test, but just for run we'll check that the system didn't somehow come
       -- up with a pointer loop...
-      Assert (Message'Unchecked_Access /= Nested, "");
-      Assert (Message'Unchecked_Access /= Nested_2, "");
+      Assert (Protobuf_Unittest.TestMutualRecursionA.TestMutualRecursionA_Access'
+                (Message'Unchecked_Access) /= Nested, "");
+      Assert (Protobuf_Unittest.TestMutualRecursionA.TestMutualRecursionA_Access'
+                (Message'Unchecked_Access) /= Nested_2, "");
       Assert (Nested /= Nested_2, "");
    end Test_Mutual_Recursion;
 

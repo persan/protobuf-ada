@@ -2,7 +2,12 @@
 
 
 ifeq ("${prefix}","")
-	prefix:=$(shell dirname $(shell dirname $(shell which gnatls)))
+	GNATLS:=$(shell command -v gnatls)
+	ifneq ("${GNATLS}","")
+		prefix:=$(shell dirname $(shell dirname ${GNATLS}))
+	else
+		prefix:=/usr
+	endif
 endif
 
 all: build test

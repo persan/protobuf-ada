@@ -17,8 +17,8 @@ jobs:
 
     - name: Set up GNAT toolchain
       run: >
-        sudo apt-get update && 
-        sudo apt-get install gnat gprbuild libboost-dev  libprotobuf-dev libprotoc-dev protobuf-compiler  
+        sudo apt-get update &&
+        sudo apt-get install gnat gprbuild libboost-dev libaunit-dev libprotobuf-dev libprotoc-dev protobuf-compiler
 
     - name: Build
       run: make all

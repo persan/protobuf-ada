@@ -45,6 +45,8 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::string;
+
 	class EnumGenerator {
 	  public:
 	  explicit EnumGenerator(const EnumDescriptor* descriptor);

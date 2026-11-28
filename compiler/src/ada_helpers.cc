@@ -34,6 +34,7 @@
 
 #include <limits>
 #include <google/protobuf/stubs/hash.h>
+#include <unordered_set>
 
 #include <ada_helpers.h>
 #include <strutil.h>
@@ -42,6 +43,11 @@
 #include <stdio.h>
 
 #include <boost/scoped_array.hpp>
+#include <google/protobuf/stubs/logging.h>
+
+#ifndef GOOGLE_COMPILE_ASSERT
+#define GOOGLE_COMPILE_ASSERT(test, msg) static_assert(test, #msg)
+#endif
 
 #ifdef _WIN32
 // MSVC has only _snprintf, not snprintf.
@@ -78,15 +84,15 @@ namespace google {
 	  };
 
 	  // =========================================================================================
-	  hash_set<string> MakeKeywordsMap() {
-	    hash_set<string> result;
+	  std::unordered_set<string> MakeKeywordsMap() {
+	    std::unordered_set<string> result;
 	    for (long unsigned i = 0; i < GOOGLE_ARRAYSIZE(kKeywordList); i++) {
 	      result.insert(kKeywordList[i]);
 	    }
 	    return result;
 	  }
 
-	  hash_set<string> kKeywords = MakeKeywordsMap();
+	  std::unordered_set<string> kKeywords = MakeKeywordsMap();
 
 	  // =========================================================================================
 	  string UnderscoresToCapitalizedUnderscoresImpl(const string& input) {
@@ -472,7 +478,12 @@ namespace google {
 	}
 
 	string AdaPackageFullName(const Descriptor* descriptor) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(descriptor->full_name());
+	  const string package = FileAdaPackageName(descriptor->file());
+	  const string name = AdaPackageName(descriptor);
+	  if (package.empty()) {
+	    return name;
+	  }
+	  return package + "." + name;
 	}
 
 

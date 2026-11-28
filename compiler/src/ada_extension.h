@@ -45,6 +45,8 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::string;
+
 	class ExtensionGenerator {
 	  public:
 	  explicit ExtensionGenerator(const FieldDescriptor* descriptor);

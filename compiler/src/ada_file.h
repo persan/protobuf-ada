@@ -47,6 +47,9 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::string;
+	using std::vector;
+
 	class FileGenerator {
 	  public:
 	  explicit FileGenerator(const FileDescriptor* file);

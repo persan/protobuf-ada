@@ -37,6 +37,10 @@
 #include <limits.h>
 #include <stdio.h>
 #include <iterator>
+#include <google/protobuf/stubs/logging.h>
+#include <google/protobuf/stubs/common.h>
+
+#define GOOGLE_COMPILE_ASSERT(test, msg) static_assert(test, #msg)
 
 #include <boost/scoped_ptr.hpp>
 #include <boost/scoped_array.hpp>
