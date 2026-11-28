@@ -6,14 +6,14 @@ Note this repository is in beta stage.
 * protobuf-compiler and protobuf-devel
 * Or the protobuff packages installed in the GNAT-Installation.
 
-In the case of Ubuntu (tested under 20.04), install these packages:
-
+In the case of Ubuntu (tested under 24.04), install these packages:
 - libboost-dev
+- libaunit-dev
 - libprotobuf-dev
 - libprotoc-dev
 - protobuf-compiler
 - gprbuild
-- gnat-9
+- gnat
 
 ## How to build and install.
 
