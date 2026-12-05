@@ -133,14 +133,18 @@ namespace google {
 		dest[used++] = '\"';
 		dest[used++] = '\"';
 	      } else {
-		if (static_cast<uint8> (*src) < 0x80 && !isprint(*src)) {
-		  sprintf(dest + used, "\" & Character'Val (16#%02x#) & \"",
-			  static_cast<uint8> (*src));
-		  used += 30;
-		} else {
-		  dest[used++] = *src;
-		}
-	      }
+			  if ((static_cast<uint8>(*src) < 0x80 && !isprint(*src)) ||
+			  	  (static_cast<uint8>(*src) >= 0x7E))
+			  {
+				  sprintf(dest + used, "\" & Character'Val (16#%02x#) & \"",
+						  static_cast<uint8>(*src));
+				  used += 30;
+			  }
+			  else
+			  {
+				  dest[used++] = *src;
+			  }
+		  }
 	    }
 
 	    if (dest_len - used < 1) // make sure that there is room for \0
