@@ -1,0 +1,44 @@
+syntax = "proto2";
+
+package package;
+
+message Type {
+  optional string value = 1;
+}
+
+message Type_PB {
+  optional string collision = 1;
+}
+
+message Package {
+  optional string value = 1;
+}
+
+message True {
+  optional string value = 1;
+}
+
+message False {
+  optional string value = 1;
+}
+
+enum Record {
+  ACCESS = 0;
+  RANGE = 1;
+}
+
+message Holder {
+  enum Predefined {
+    True = 0;
+    False = 1;
+  }
+
+  enum Record {
+    RECORD = 0;
+    TYPE = 1;
+  }
+
+  optional Type type = 1;
+  optional Package package = 2;
+  optional Record nested_enum = 3;
+}

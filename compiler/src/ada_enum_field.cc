@@ -53,7 +53,21 @@ namespace google {
 	    const EnumDescriptor *enum_type = descriptor->enum_type();
 
 	    const EnumValueDescriptor* default_value = descriptor->default_value_enum();
-	    (*variables)["default"] = default_value->name();
+	    std::vector<string> enum_literals;
+	    enum_literals.push_back(enum_type->name());
+	    const string& proto_package = enum_type->file()->package();
+	    string::size_type start = 0;
+	    while (start <= proto_package.size()) {
+	      string::size_type dot = proto_package.find('.', start);
+	      if (dot == string::npos) dot = proto_package.size();
+	      enum_literals.push_back(proto_package.substr(start, dot - start));
+	      if (dot == proto_package.size()) break;
+	      start = dot + 1;
+	    }
+	    for (int i = 0; i < enum_type->value_count(); i++) {
+	      enum_literals.push_back(enum_type->value(i)->name());
+	    }
+	    (*variables)["default"] = ResolveAdaEnumLiteral(default_value->name(), enum_literals);
 
 	    (*variables)["type"] = EnumTypeName(enum_type, true);
 	    (*variables)["definition_type"] = EnumDefinitionTypeName(enum_type);
@@ -68,7 +82,7 @@ namespace google {
 	      }
 	      //Enum is declared in a different file - thus should have a qualified name
 	      else {
-		(*variables)["type"] = FileAdaPackageName(enum_type->file()) + "." + enum_type->name();
+		(*variables)["type"] = FileAdaPackageName(enum_type->file()) + "." + EnumTypeName(enum_type, false);
 		(*variables)["prefix"] = FileAdaPackageName(enum_type->file()) + ".";
 	      }
 
@@ -80,7 +94,7 @@ namespace google {
 	      //Prepend qualified package name
 	    } else {
 	      (*variables)["type"] = EnumDefinitionTypeName(enum_type);
-	      (*variables)["prefix"] = "";
+	      (*variables)["prefix"] = EnumDefinitionPackageName(enum_type) + ".";
 	    }
 
 

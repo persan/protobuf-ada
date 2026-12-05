@@ -89,28 +89,48 @@ namespace google {
       boost::scoped_array<const EnumValueDescriptor*> ordered_values(
 								  SortEnumConstantsByValue(descriptor_));
 
-	  printer->Print("type $name$ is (", "name", descriptor_->name());
-	  for (int i = 0; i < descriptor_->value_count(); i++) {
-	    printer->Print("$literal$", "literal", ordered_values[i]->name());
-
-	    // More enumeration literals follow?
-	    if (i != descriptor_->value_count() - 1) {
-	      printer->Print(", ");
+	  std::vector<string> siblings;
+	  if (descriptor_->containing_type() == NULL) {
+	    for (int i = 0; i < descriptor_->file()->enum_type_count(); i++) {
+	      siblings.push_back(descriptor_->file()->enum_type(i)->name());
 	    }
+	  } else {
+	    const Descriptor* parent = descriptor_->containing_type();
+	    for (int i = 0; i < parent->enum_type_count(); i++) {
+	      siblings.push_back(parent->enum_type(i)->name());
+	    }
+	  }
+
+	  const string enum_name = ResolveAdaIdentifier(descriptor_->name(), siblings);
+	  std::vector<string> literals;
+	  literals.push_back(descriptor_->name());
+	  const string& proto_package = descriptor_->file()->package();
+	  string::size_type start = 0;
+	  while (start <= proto_package.size()) {
+	    string::size_type dot = proto_package.find('.', start);
+	    if (dot == string::npos) dot = proto_package.size();
+	    literals.push_back(proto_package.substr(start, dot - start));
+	    if (dot == proto_package.size()) break;
+	    start = dot + 1;
+	  }
+	  for (int i = 0; i < descriptor_->value_count(); i++) {
+	    literals.push_back(descriptor_->value(i)->name());
+	  }
+
+	  printer->Print("type $name$ is (", "name", enum_name);
+	  for (int i = 0; i < descriptor_->value_count(); i++) {
+	    printer->Print("$literal$", "literal", ResolveAdaEnumLiteral(ordered_values[i]->name(), literals));
+	    if (i != descriptor_->value_count() - 1) printer->Print(", ");
 	  }
 	  printer->Print(");\n");
 
-	  printer->Print("for $name$'Size use 32;\n", "name", EnumTypeName(descriptor_, false));
-	  printer->Print("for $name$ use (", "name", descriptor_->name());
+	  printer->Print("for $name$'Size use 32;\n", "name", enum_name);
+	  printer->Print("for $name$ use (", "name", enum_name);
 	  for (int i = 0; i < descriptor_->value_count(); i++) {
 	    printer->Print("$constant$ => $value$",
-			   "constant", ordered_values[i]->name(),
+			   "constant", ResolveAdaEnumLiteral(ordered_values[i]->name(), literals),
 			   "value", SimpleItoa(ordered_values[i]->number()));
-
-	    // More constants follow?
-	    if (i != descriptor_->value_count() - 1) {
-	      printer->Print(", ");
-	    }
+	    if (i != descriptor_->value_count() - 1) printer->Print(", ");
 	  }
 	  printer->Print(");\n");
 

@@ -326,7 +326,19 @@ namespace google {
 	  }
 
 	  // -----------------------------------------------------------------------------
+	  string LowerAscii(const string& input) {
+	    string result;
+	    for (string::size_type i = 0; i < input.size(); ++i) {
+	      char c = input[i];
+	      if ('A' <= c && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+	      result += c;
+	    }
+	    return result;
+	  }
 
+	  bool IsAdaReservedIdentifier(const string& identifier) {
+	    return kKeywords.count(LowerAscii(identifier)) > 0;
+	  }
 
 	} // namespace
 
@@ -342,27 +354,56 @@ namespace google {
 
 	// Get the (unqualified) name that should be used for this field in Ada code.
 	string FieldName(const FieldDescriptor* field) {
-	  string result = field->name();
-	  LowerString(&result);
-	  if (kKeywords.count(result) > 0) {
-	    result.append("_pb");
+	  std::vector<string> siblings;
+	  siblings.push_back(field->file()->package());
+	  const Descriptor* scope = field->containing_type();
+	  if (field->is_extension() && field->extension_scope() != NULL) {
+	    scope = field->extension_scope();
 	  }
-	  return UnderscoresToCapitalizedUnderscoresImpl(result);
+	  if (scope != NULL) {
+	    for (int i = 0; i < scope->field_count(); i++) {
+	      siblings.push_back(scope->field(i)->name());
+	    }
+	  }
+	  string result = ResolveAdaIdentifier(field->name(), siblings);
+	  if (field->file()->package().find('.') == string::npos &&
+	      LowerAscii(result) == LowerAscii(FileAdaPackageName(field->file()))) {
+	    result += "_2";
+	  }
+	  string lower_name = LowerAscii(field->name());
+
+	  // Avoid collisions with generator-created operations such as
+	  // Get_Type_Name and Get_Cached_Size.
+	  if (lower_name == "typename" ||
+		  lower_name == "type_name" ||
+		  lower_name == "cachedsize" ||
+		  lower_name == "cached_size")
+	  {
+		  if (!HasSuffixString(result, "_PB") &&
+			  !HasSuffixString(result, "_pb"))
+		  {
+			  result += "_PB";
+		  }
+	  }
+	  return result;
 	}
 
 	string FieldMessageTypeName(const FieldDescriptor* field) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(field->message_type()->name());
+	  string full_name = AdaPackageName(field->message_type());
+	  string::size_type dot = full_name.find_last_of('.');
+	  if (dot != string::npos) full_name = full_name.substr(dot + 1);
+	  return full_name;
 	}
 
 	string FieldMessageContainingPackageName(const FieldDescriptor* field) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(AdaPackageFullName(field->message_type()));
+	  return AdaPackageFullName(field->message_type());
 	}
 
 	string FieldEnumContainingPackageName(const EnumDescriptor* descriptor) {
 	  string basename = Basename(descriptor->file());
 	  string base_package = UnderscoresToCapitalizedUnderscoresImpl(StripProto(basename));
 	  if (descriptor->containing_type() == NULL) {
-	    return descriptor->file()->package();
+	    return FileAdaPackageName(descriptor->file());
 	  }
 	  return AdaPackageName(descriptor->containing_type());
 	}
@@ -377,7 +418,10 @@ namespace google {
 	}
 
 	string FileAdaPackageName(const FileDescriptor* file) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(file->package());
+	  if (!file->package().empty()) {
+	    return AdaIdentifier(file->package());
+	  }
+	  return AdaIdentifier(StripProto(Basename(file)));
 	}
 
 	string UnderscoresToCapitalizedUnderscores(const FieldDescriptor* field) {
@@ -421,7 +465,7 @@ namespace google {
 	string DefaultValue(const FieldDescriptor* field) {
 	  switch (field->cpp_type()) {
 	    case FieldDescriptor::CPPTYPE_BOOL:
-	      return field->default_value_bool() ? "True" : "False";
+	      return field->default_value_bool() ? "Standard.True" : "Standard.False";
 	    case FieldDescriptor::CPPTYPE_INT32:
 	      return SimpleItoa(field->default_value_int32());
 	    case FieldDescriptor::CPPTYPE_UINT32:
@@ -474,7 +518,27 @@ namespace google {
 	}
 
 	string AdaPackageTypeName(const Descriptor* descriptor) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(descriptor->name());
+	  std::vector<string> siblings;
+	  if (descriptor->containing_type() == NULL &&
+	      descriptor->file()->package().find('.') == string::npos) {
+	    siblings.push_back(descriptor->file()->package());
+	  }
+	  if (descriptor->containing_type() == NULL) {
+	    for (int i = 0; i < descriptor->file()->message_type_count(); i++) {
+	      siblings.push_back(descriptor->file()->message_type(i)->name());
+	    }
+	  } else {
+	    const Descriptor* parent = descriptor->containing_type();
+	    for (int i = 0; i < parent->nested_type_count(); i++) {
+	      siblings.push_back(parent->nested_type(i)->name());
+	    }
+	  }
+	  string result = ResolveAdaIdentifier(descriptor->name(), siblings);
+	  if (descriptor->containing_type() == NULL &&
+	      LowerAscii(result) == LowerAscii(FileAdaPackageName(descriptor->file()))) {
+	    result += "_2";
+	  }
+	  return result;
 	}
 
 	string AdaPackageFullName(const Descriptor* descriptor) {
@@ -494,12 +558,36 @@ namespace google {
 	  const Descriptor* outer = descriptor;
 	  while (outer->containing_type() != NULL) outer = outer->containing_type();
 
-	  //Strip the package defined in the proto file from the name
-	  const string& outer_name = outer->full_name();
-	  string inner_name = descriptor->full_name().substr(outer_name.size());
+	  std::vector<string> outer_siblings;
+	  if (outer->file()->package().find('.') == string::npos) {
+	    outer_siblings.push_back(outer->file()->package());
+	  }
+	  for (int i = 0; i < outer->file()->message_type_count(); i++) {
+	    outer_siblings.push_back(outer->file()->message_type(i)->name());
+	  }
+	  string result = ResolveAdaIdentifier(outer->name(), outer_siblings);
+	  if (outer->file()->package().find('.') == string::npos &&
+	      LowerAscii(result) == LowerAscii(FileAdaPackageName(outer->file()))) {
+	    int suffix = 2;
+	    result += "_" + SimpleItoa(suffix);
+	  }
 
-	  return UnderscoresToCapitalizedUnderscoresImpl(outer->name() + inner_name);
-
+	  const Descriptor* current = descriptor;
+	  std::vector<const Descriptor*> reversed;
+	  while (current != outer) {
+	  reversed.push_back(current);
+	  current = current->containing_type();
+	  }
+	  for (std::vector<const Descriptor*>::reverse_iterator it = reversed.rbegin(); it != reversed.rend(); ++it) {
+	  std::vector<string> siblings;
+	  const Descriptor* parent = (*it)->containing_type();
+	  for (int i = 0; i < parent->nested_type_count(); i++) {
+	    siblings.push_back(parent->nested_type(i)->name());
+	  }
+	  result += '.';
+	  result += ResolveAdaIdentifier((*it)->name(), siblings);
+	  }
+	  return result;
 	}
 
 	bool IsParentMessage(const Descriptor* parent_descriptor,
@@ -527,23 +615,29 @@ namespace google {
 	}
 
 	string EnumTypeName(const EnumDescriptor* enum_descriptor, bool qualified) {
-	  if (enum_descriptor->containing_type() == NULL || !qualified) {
-	    return UnderscoresToCapitalizedUnderscoresImpl(enum_descriptor->name());
+	  std::vector<string> siblings;
+	  if (enum_descriptor->containing_type() == NULL) {
+	    for (int i = 0; i < enum_descriptor->file()->enum_type_count(); i++) {
+	      siblings.push_back(enum_descriptor->file()->enum_type(i)->name());
+	    }
 	  } else {
-	    string result = AdaPackageName(enum_descriptor->containing_type());
-	    result += '.';
-	    result += UnderscoresToCapitalizedUnderscoresImpl(enum_descriptor->name());
-	    return result;
+	    const Descriptor* parent = enum_descriptor->containing_type();
+	    for (int i = 0; i < parent->enum_type_count(); i++) {
+	      siblings.push_back(parent->enum_type(i)->name());
+	    }
 	  }
+	  string enum_name = ResolveAdaIdentifier(enum_descriptor->name(), siblings);
+	  if (enum_descriptor->containing_type() == NULL || !qualified) return enum_name;
+	  return AdaPackageName(enum_descriptor->containing_type()) + '.' + enum_name;
 	}
 
 	string EnumDefinitionPackageName(const EnumDescriptor* enum_descriptor) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(enum_descriptor->file()->package())  + ".Enumeration." +
+	  return FileAdaPackageName(enum_descriptor->file()) + ".Enumeration." +
 	  AdaPackageName(enum_descriptor->containing_type());
 	}
 
 	string EnumDefinitionTypeName(const EnumDescriptor* enum_descriptor) {
-	  return UnderscoresToCapitalizedUnderscoresImpl(enum_descriptor->file()->package()) + ".Enumeration." +
+	  return FileAdaPackageName(enum_descriptor->file()) + ".Enumeration." +
 	  EnumTypeName(enum_descriptor, true);
 	}
 
@@ -577,7 +671,91 @@ namespace google {
 	  return "";
 	}
 
+	string ResolveAdaIdentifierImpl(const string& proto_name,
+								const vector<string>& siblings,
+								bool enum_literal) {
+	  std::set<string> used;
+	  std::vector<string> priority_names;
 
+	  if (enum_literal && !siblings.empty()) {
+	    used.insert(LowerAscii(AdaIdentifier(siblings.front())));
+	  }
+
+	  for (std::vector<string>::const_iterator it = siblings.begin(); it != siblings.end(); ++it) {
+	    string conventional = enum_literal ? *it : UnderscoresToCapitalizedUnderscoresImpl(*it);
+	    if (!IsAdaReservedIdentifier(conventional)) priority_names.push_back(*it);
+	  }
+	  for (std::vector<string>::const_iterator it = siblings.begin(); it != siblings.end(); ++it) {
+	    string conventional = enum_literal ? *it : UnderscoresToCapitalizedUnderscoresImpl(*it);
+	    if (IsAdaReservedIdentifier(conventional)) priority_names.push_back(*it);
+	  }
+
+	  for (std::vector<string>::const_iterator it = priority_names.begin(); it != priority_names.end(); ++it) {
+	    string conventional = enum_literal ? *it : UnderscoresToCapitalizedUnderscoresImpl(*it);
+	    bool reserved = IsAdaReservedIdentifier(conventional);
+	    string candidate = conventional;
+	    if (reserved) candidate += "_PB";
+
+	    string lower_candidate = LowerAscii(candidate);
+	    int suffix = 2;
+	    while (used.count(lower_candidate) > 0) {
+	      candidate = (reserved ? conventional + "_PB" : conventional) + "_" + SimpleItoa(suffix++);
+	      lower_candidate = LowerAscii(candidate);
+	    }
+	    used.insert(lower_candidate);
+
+	    if (LowerAscii(*it) == LowerAscii(proto_name)) return candidate;
+	  }
+	  return AdaIdentifier(proto_name);
+	}
+
+	string AdaIdentifier(const string& proto_name) {
+	  string result;
+	  string::size_type start = 0;
+	  while (start <= proto_name.size()) {
+	    string::size_type dot = proto_name.find('.', start);
+	    if (dot == string::npos) dot = proto_name.size();
+	    string component = proto_name.substr(start, dot - start);
+	    component = UnderscoresToCapitalizedUnderscoresImpl(component);
+	    if (IsAdaReservedIdentifier(component)) component += "_PB";
+	    if (!result.empty()) result += '.';
+	    result += component;
+	    if (dot == proto_name.size()) break;
+	    start = dot + 1;
+	  }
+	  return result;
+	}
+
+	string ResolveAdaIdentifier(const string& proto_name,
+								const vector<string>& sibling_proto_names) {
+	  return ResolveAdaIdentifierImpl(proto_name, sibling_proto_names, false);
+	}
+
+	string ResolveAdaEnumLiteral(const string& proto_name,
+									const vector<string>& sibling_proto_names) {
+	  int matching_siblings = 0;
+	  for (std::vector<string>::const_iterator it = sibling_proto_names.begin(); it != sibling_proto_names.end(); ++it) {
+	    if (LowerAscii(*it) == LowerAscii(proto_name)) ++matching_siblings;
+	  }
+	  if (matching_siblings > 1) {
+	    return proto_name + "_2";
+	  }
+	  if (LowerAscii(proto_name) == "string") {
+	    return proto_name + "_PB";
+	  }
+	  if (IsAdaReservedIdentifier(proto_name)) {
+	    string candidate = proto_name + "_PB";
+	    int suffix = 2;
+	    for (std::vector<string>::const_iterator it = sibling_proto_names.begin(); it != sibling_proto_names.end(); ++it) {
+	      if (LowerAscii(*it) == LowerAscii(proto_name)) continue;
+	      if (LowerAscii(*it) == LowerAscii(candidate)) {
+	        candidate = proto_name + "_PB_" + SimpleItoa(suffix++);
+	      }
+	    }
+	    return candidate;
+	  }
+	  return ResolveAdaIdentifierImpl(proto_name, sibling_proto_names, true);
+	}
 
       } // namespace ada
     } // namespace compiler
