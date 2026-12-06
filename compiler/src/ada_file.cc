@@ -41,6 +41,8 @@
 #include <strutil.h>
 #include <google/protobuf/io/zero_copy_stream.h>
 #include <google/protobuf/compiler/code_generator.h>
+#include <algorithm>
+#include <cctype>
 
 namespace google {
   namespace protobuf {
@@ -183,8 +185,9 @@ namespace google {
 
 	  filename = package_dir + filename + name_suffix;
 
-	  StripString(&filename, ".", '-');
-	  LowerString(&filename);
+	  std::replace(filename.begin(), filename.end(), '.', '-');
+	  for (size_t i = 0; i < filename.size(); ++i)
+	  	filename[i] = tolower(static_cast<unsigned char>(filename[i]));
 	  filename = filename  + file_suffix;
 	  file_list->push_back(filename);
 

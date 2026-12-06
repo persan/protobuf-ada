@@ -37,8 +37,15 @@
 #include <vector>
 #include <google/protobuf/stubs/common.h>
 
+#ifndef GOOGLE_COMPILE_ASSERT
+#define GOOGLE_COMPILE_ASSERT(test, msg) static_assert(test, #msg)
+#endif
+
 namespace google {
   namespace protobuf {
+
+    using std::string;
+    using std::vector;
 
 #ifdef _MSC_VER
 #define strtoll  _strtoi64

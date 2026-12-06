@@ -46,6 +46,11 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::pair;
+	using std::set;
+	using std::string;
+	using std::vector;
+
 	enum AdaType {
 	  ADATYPE_INT32,
 	  ADATYPE_INT64,
@@ -118,6 +123,26 @@ namespace google {
 	// Takes a type as parameter and returns the type's primitive operation name
 	// (suffix).
 	const char* DeclaredTypePrimitiveOperationName(FieldDescriptor::Type type);
+
+	// Convert a Protobuf name to the existing Ada naming convention and escape
+	// Ada reserved words.  Predefined identifiers such as True and False are not
+	// reserved words, but declaration names for them are escaped to avoid hiding
+	// Standard.Boolean literals.  Enum literals keep their names when valid.
+	// Collision resolution is case-insensitive, matching Ada identifier
+	// comparison.
+	// The function is also the reference implementation for declarations and
+	// references of Protobuf-defined identifiers.
+	std::string AdaIdentifier(const std::string& proto_name);
+
+	// Resolve a name against sibling declarations in the same scope.  Sibling
+	// names are raw Protobuf names.
+	std::string ResolveAdaIdentifier(const std::string& proto_name,
+										 const std::vector<std::string>& sibling_proto_names);
+
+	// Convert and resolve enum-literal names while preserving the generator's
+	// existing enum-literal spelling convention.
+	std::string ResolveAdaEnumLiteral(const std::string& proto_name,
+										 const std::vector<std::string>& sibling_proto_names);
 
       }  // namespace ada
     }  // namespace compiler

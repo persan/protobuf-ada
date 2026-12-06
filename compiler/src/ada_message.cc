@@ -40,6 +40,7 @@
 #include <google/protobuf/wire_format.h>
 #include <ada_helpers.h>
 #include <algorithm>
+#include <unordered_set>
 namespace google {
   namespace protobuf {
     namespace compiler {
@@ -87,7 +88,7 @@ namespace google {
 	  // already_seen is used to avoid checking the same type multiple times
 	  // (and also to protect against recursion).
 	  static bool HasRequiredFields(const Descriptor* type,
-					hash_set<const Descriptor*>* already_seen) {
+					std::unordered_set<const Descriptor*>* already_seen) {
 	    if (already_seen->count(type) > 0) {
 	      // Since the first occurrence of a required field causes the whole
 	      // function to return true, we can assume that if the type is already
@@ -119,7 +120,7 @@ namespace google {
 
 	  // =========================================================================================
 	  static bool HasRequiredFields(const Descriptor* type) {
-	    hash_set<const Descriptor*> already_seen;
+	    std::unordered_set<const Descriptor*> already_seen;
 	    return HasRequiredFields(type, &already_seen);
 	  }
 
@@ -453,8 +454,23 @@ namespace google {
 	    const EnumDescriptor* enum_descriptor = descriptor_->enum_type(i);
 	    for (int k = 0; k < enum_descriptor->value_count(); k++) {
 	      const EnumValueDescriptor* value = enum_descriptor->value(k);
+	      std::vector<string> literals;
+	      literals.push_back(enum_descriptor->name());
+	      const string& proto_package = enum_descriptor->file()->package();
+	      string::size_type start = 0;
+	      while (start <= proto_package.size()) {
+		string::size_type dot = proto_package.find('.', start);
+		if (dot == string::npos) dot = proto_package.size();
+		literals.push_back(proto_package.substr(start, dot - start));
+		if (dot == proto_package.size()) break;
+		start = dot + 1;
+	      }
+	      for (int n = 0; n < enum_descriptor->value_count(); n++) {
+		literals.push_back(enum_descriptor->value(n)->name());
+	      }
+	      string literal_name = ResolveAdaEnumLiteral(value->name(), literals);
 	      printer->Print("function $literal$ return $enum_type$ renames $package$.$literal$;\n\n",
-			     "literal", value->name(),
+			     "literal", literal_name,
 			     "enum_type", EnumTypeName(enum_descriptor, false),
 			     "package", EnumDefinitionPackageName(enum_descriptor));
 	    }
@@ -630,7 +646,7 @@ namespace google {
 
 	    if (mask != 0) {
 	      char buffer[kFastToBufferSize];
-	      printer->Print("if (The_Message.Has_Bits($i$) and 16#$mask$#) /= 16#$mask$# then return False; end if;\n",
+	      printer->Print("if (The_Message.Has_Bits($i$) and 16#$mask$#) /= 16#$mask$# then return Standard.False; end if;\n",
 			     "i", SimpleItoa(i),
 			     "mask", FastHex32ToBuffer(mask, buffer));
 	    }
@@ -646,7 +662,7 @@ namespace google {
 		  printer->Print("for E of The_Message.$name$ loop\n",
 				 "name", FieldName(field));
 		  printer->Print("   if not E.Is_Initialized then\n");
-		  printer->Print("      return False;\n");
+		  printer->Print("      return Standard.False;\n");
 		  printer->Print("   end if;\n");
 		  printer->Print("end loop;\n");
 		} else {
@@ -655,14 +671,14 @@ namespace google {
 				 "name", FieldName(field));
 		  printer->Print("   if not The_Message.$name$.Is_Initialized then\n",
 				 "name", FieldName(field));
-		  printer->Print("      return false;\n");
+		  printer->Print("      return Standard.False;\n");
 		  printer->Print("   end if;\n");
 		  printer->Print("end if;\n");
 		}
 	      }
 	  }
 
-	  printer->Print("return True;\n");
+	  printer->Print("return Standard.True;\n");
 
 	  printer->Outdent();
 	  printer->Print("end Is_Initialized;\n\n");

@@ -36,6 +36,8 @@
 
 #include <vector>
 #include <utility>
+#include <algorithm>
+#include <cctype>
 
 #include <ada_file.h>
 #include <ada_helpers.h>
@@ -61,9 +63,9 @@ namespace google {
 
 	// =========================================================================================
 	bool AdaGenerator::Generate(const FileDescriptor* file,
-				    const string& parameter,
+				    const std::string& parameter,
 				    GeneratorContext* context,
-				    string* error) const {
+				    std::string* error) const {
 
 	  // -----------------------------------------------------------------
 	  // parse generator options
@@ -90,8 +92,13 @@ namespace google {
 
 	  vector<string> all_files;
 	  string ada_filename = file_generator.packagename() ;
-	  LowerString(&ada_filename);
-	  StripString(&ada_filename, ".", '-');
+	  std::replace(ada_filename.begin(), ada_filename.end(), '.', '-');
+
+	  for (std::string::size_type i = 0; i < ada_filename.size(); ++i)
+	  {
+		ada_filename[i] =
+		  static_cast<char>(std::tolower(static_cast<unsigned char>(ada_filename[i])));
+	  }
 	  ada_filename = ada_filename + ".ads";
 	  all_files.push_back(ada_filename);
 

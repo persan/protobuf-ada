@@ -60,7 +60,7 @@ namespace google {
 	  void GenerateStaticDefaults(io::Printer* printer) const;
 	  private:
 	  const FieldDescriptor* descriptor_;
-      std::map<string, string> variables_;
+      std::map<std::string, std::string> variables_;
 
 	  GOOGLE_DISALLOW_EVIL_CONSTRUCTORS(EnumFieldGenerator);
 	};
@@ -83,7 +83,7 @@ namespace google {
 	  void GenerateStaticDefaults(io::Printer* printer) const;
 	  private:
 	  const FieldDescriptor* descriptor_;
-      std::map<string, string> variables_;
+      std::map<std::string, std::string> variables_;
 
 	  GOOGLE_DISALLOW_EVIL_CONSTRUCTORS(RepeatedEnumFieldGenerator);
 	};

@@ -50,11 +50,14 @@ namespace google {
     namespace compiler {
       namespace ada {
 
+	using std::map;
+	using std::string;
+
 	// Helper function: set variables in the map that are the same for all
 	// field code generators.
 	// ['name', 'index', 'number', 'packagename', 'declared_type', 'tag_size'].
 	void SetCommonFieldVariables(const FieldDescriptor* descriptor,
-                                 std::map<string, string>* variables);
+                                 std::map<std::string, std::string>* variables);
 
 	class FieldGenerator {
 	  public:

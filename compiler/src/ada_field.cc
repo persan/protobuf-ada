@@ -52,7 +52,7 @@ namespace google {
 	  (*variables)["name"] = FieldName(descriptor);
 	  (*variables)["index"] = SimpleItoa(descriptor->index());
 	  (*variables)["number"] = SimpleItoa(descriptor->number());
-	  (*variables)["packagename"] = AdaPackageName(FieldScope(descriptor));
+	  (*variables)["packagename"] = AdaPackageFullName(FieldScope(descriptor));
 	  (*variables)["declared_type"] = DeclaredTypePrimitiveOperationName(descriptor->type());
 	  (*variables)["tag_size"] = SimpleItoa(internal::WireFormat::TagSize(descriptor->number(), descriptor->type()));
 	}

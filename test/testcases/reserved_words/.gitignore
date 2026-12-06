@@ -1,0 +1,5 @@
+src/gen
+.obj
+bin
+compile.log
+FAIL
