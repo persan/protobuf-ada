@@ -8,17 +8,33 @@ on:
 
 jobs:
   build:
-
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        os:
+          - ubuntu-22.04
+          - ubuntu-24.04
+    
+    runs-on: ${{ matrix.os }}
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Set up GNAT toolchain
       run: >
         sudo apt-get update &&
-        sudo apt-get install gnat gprbuild libboost-dev libaunit-dev libprotobuf-dev libprotoc-dev protobuf-compiler
+        sudo apt-get install g++ gnat gprbuild libboost-dev libaunit-dev libprotobuf-dev libprotoc-dev protobuf-compiler
 
+    - name: Generate
+      run: |
+        cd test
+        gprbuild -p -P google-protobuf-test.gpr -XGENERATE=True
+      
+    - name: Debug generated files
+      run: |
+        sed -n '1,120p' test/src/gen/protobuf_unittest_import.ads || true
+        grep -n "ImportEnum\|IMPORT_FOO\|IMPORT_BAR" \
+          test/src/gen/protobuf_unittest_import.ads || true
+      
     - name: Build
       run: make all
