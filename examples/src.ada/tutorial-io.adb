@@ -1,8 +1,8 @@
 pragma Ada_2012;
-with ADa.Text_IO;
+with Ada.Text_IO;
 package body Tutorial.IO is
-   use ADa.Text_IO;
-   function Get (Prompt : String) return STring is
+   use Ada.Text_IO;
+   function Get (Prompt : String) return String is
    begin
       Ada.Text_IO.Put (Prompt);
       return Ada.Text_IO.Get_Line;
