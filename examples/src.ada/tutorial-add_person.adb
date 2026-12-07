@@ -1,7 +1,7 @@
 with Tutorial.IO;
 with Ada.Streams.Stream_IO;
 with Ada.Command_Line;
-with ADa.Directories;
+with Ada.Directories;
 with Tutorial.AddressBook;
 with Tutorial.Person;
 with Tutorial.Person.PhoneNumber;
