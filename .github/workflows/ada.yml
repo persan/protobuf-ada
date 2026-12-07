@@ -8,17 +8,37 @@ on:
 
 jobs:
   build:
-
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        os:
+          - ubuntu-24.04
+          - ubuntu-26.04
+    
+    runs-on: ${{ matrix.os }}
 
     steps:
     - name: Checkout
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Set up GNAT toolchain
       run: >
         sudo apt-get update &&
-        sudo apt-get install gnat gprbuild libboost-dev libaunit-dev libprotobuf-dev libprotoc-dev protobuf-compiler
+        sudo apt-get install g++ gnat gprbuild libboost-dev libaunit-dev libprotobuf-dev libprotoc-dev protobuf-compiler
+
+    - name: Toolchain versions
+      run: |
+        protoc --version
+        gnat --version
+        gprbuild --version
+        dpkg-query -W protobuf-compiler libprotobuf-dev libprotoc-dev
 
     - name: Build
       run: make all
+
+    - name: Upload generated Ada sources
+      if: ${{ failure() || runner.debug == '1' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: generated-ada-${{ matrix.os }}
+        path: test/src/gen/
+        if-no-files-found: warn
